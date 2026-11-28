@@ -16,12 +16,12 @@
 <section id="detail" hidden></section>
 <section id="editor" hidden class="panel"><button class="back" id="cancel">Cancel</button><p class="eyebrow" id="form-kicker">NEW BATCH</p><h1 id="form-title">Add food</h1><form id="batch-form" class="form-grid">
 <label class="wide">Food name<input name="name" maxlength="200" required placeholder="Chicken stock"></label>
-<label>Frozen date<input name="frozen_on" type="date" required></label><label>Location<input name="location" list="locations" placeholder="Deep freeze · bottom drawer"></label>
+<label>Frozen date<input name="frozen_on" type="date"><small>Leave blank if you don’t know.</small></label><label class="check"><input id="unknown-date" type="checkbox">Freezing date unknown</label><label>Location<input name="location" list="locations" placeholder="Deep freeze · bottom drawer"></label>
 <label id="quantity-label">Number of units<input name="quantity" type="number" min="0" max="1000000" step="1" value="1" required></label><label>Unit<input name="unit" value="bags" required placeholder="bags, containers, portions"></label>
 <label class="wide">Each unit contains<input name="portion" placeholder="250 ml, 2 portions, 500 g…"></label>
 <label class="wide">Permanent batch code<input name="id" pattern="[a-z0-9][a-z0-9-]{0,119}" maxlength="120" required><small>This stays fixed after printing. Use a new code for a new batch.</small></label>
 <label class="wide">Notes<textarea name="notes" rows="3"></textarea></label><button class="primary wide">Save batch</button></form></section>
 <datalist id="locations"></datalist>
 </main><footer>Made for the food you’ll be glad you saved.</footer>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=2"></script>
 </body></html>
