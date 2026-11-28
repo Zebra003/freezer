@@ -10,7 +10,8 @@ create table public.batches (
  unit text not null default 'bags',
  portion text not null default '',
  location text not null default '',
- frozen_on date not null,
+ frozen_on date,
+ created_at timestamptz not null default now(),
  notes text not null default '',
  updated_at timestamptz not null default now()
 );
