@@ -39,3 +39,9 @@ The database is the source of truth; there is no offline write queue. Refresh re
 Export downloads the current inventory as JSON, including zero-stock batches. Keep occasional copies. Export is not a full database backup and does not include users or change history; restore/import UI is not included in version one. No app-camera scanner is needed: QR links open through the phone's normal camera. Authentication is required before accessing batch details. After a first-time email sign-in, scan the label again to reopen the batch.
 
 Do not rename the repository or change its hosting URL without redirecting old printed links. A custom domain can later make hosting moves easier.
+
+## Optional freezing dates (update 2)
+For an existing database, run `migrations/001-unknown-freezing-dates.sql` in the SQL Editor once; it is safe to rerun. Do not rerun the initial schema.
+Check **Freezing date unknown** or clear the date when adding/editing food. Unknown dates appear as **Date unknown** and sort first in Oldest first. Known dates retain their normal order.
+Unknown-date batch codes are suggested as `existing-chicken-stock` (with a numeric suffix if needed). You may use `existing-chicken-stock-1` yourself. Existing printed codes never change when editing the date.
+New entries automatically record when they were added to the inventory, separately from the freezing date. Entries created before this update show **Not recorded** for that timestamp; it cannot be reconstructed reliably.
