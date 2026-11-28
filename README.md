@@ -45,3 +45,9 @@ For an existing database, run `migrations/001-unknown-freezing-dates.sql` in the
 Check **Freezing date unknown** or clear the date when adding/editing food. Unknown dates appear as **Date unknown** and sort first in Oldest first. Known dates retain their normal order.
 Unknown-date batch codes are suggested as `existing-chicken-stock` (with a numeric suffix if needed). You may use `existing-chicken-stock-1` yourself. Existing printed codes never change when editing the date.
 New entries automatically record when they were added to the inventory, separately from the freezing date. Entries created before this update show **Not recorded** for that timestamp; it cannot be reconstructed reliably.
+
+## Location levels (update 3)
+Run `migrations/002-location-levels.sql` in the Supabase SQL Editor for existing databases. It preserves all batches, counts, old location text and QR codes. Do not rerun the full initial schema.
+Each batch has one required Freezer, optional Drawer/shelf/basket, and optional Bag/box. A bag/box must belong to a drawer/shelf/basket. Use New freezer / New drawer / New bag to name locations; they become shared choices after saving a batch. Choices come from saved batches, including empty batches.
+Drawer choices are scoped to the selected freezer. Bag choices are scoped to freezer plus drawer. Inventory filters follow the same hierarchy. Changing a parent clears the child selections. Edit details moves the whole batch without changing its count or QR URL.
+Existing free-text locations remain visible until you edit a batch and assign the new fields. Filter **Location needs assigning** to find these. We do not guess which part of old text is a freezer.
