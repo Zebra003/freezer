@@ -51,12 +51,20 @@ function inventory(){show('inventory');const search=$('#search').value.toLowerCa
 }
 function route(){if(!loaded)return;const id=batchId();if(!id){inventory();return;}if(!valid(id)){show('detail');$('#detail').innerHTML='<div class="panel"><h1>Invalid batch code</h1><p>Use lowercase letters, numbers and hyphens, up to 120 characters.</p><a class="button" href="./">Inventory</a></div>';return;}const b=batches.find(b=>b.id===id)||batches.find(b=>b.legacy_id===id);if(!b){editor(null,id);return;}if(b.id!==id)history.replaceState({},'',link(b.id));show('detail');$('#detail').innerHTML=`<div class="panel"><button class="back" id="back">Inventory</button><p class="eyebrow">${esc(locationPath(b)||'YOUR FREEZER')}</p><h1>${esc(b.name)}</h1><p>${esc(b.portion)}</p><div class="big-count">${b.quantity} <span style="font-size:1.4rem;letter-spacing:0">${esc(b.unit)} remaining</span></div><form id="adjust" style="margin:1rem 0">
 <div class="actions" style="margin-bottom:.75rem"><button class="primary" id="take" style="flex:1" value="-1">Take out 1</button><button id="put" style="flex:1" value="1">Add 1</button></div>
-<label style="max-width:10rem">Quantity<input id="amount" type="number" min="1" max="1000000" step="1" value="1" required></label>
+<label for="amount">Quantity</label>
+<div class="quantity-stepper" style="display:grid;grid-template-columns:44px 72px 44px;gap:8px;margin-top:6px">
+<button type="button" id="less" aria-label="Decrease quantity" style="padding:0;min-height:44px;font-size:1.25rem">−</button>
+<input id="amount" type="number" inputmode="numeric" min="1" max="1000000" step="1" value="1" required style="text-align:center;appearance:textfield">
+<button type="button" id="more" aria-label="Increase quantity" style="padding:0;min-height:44px;font-size:1.25rem">+</button>
+</div>
+<style>.quantity-stepper input::-webkit-inner-spin-button{appearance:none}</style>
 </form><div class="metadata"><p>Added to inventory<br><strong>${b.created_at?esc(new Date(b.created_at).toLocaleDateString()):'Not recorded'}</strong></p><p>Frozen<br><strong>${esc(b.frozen_on||'Unknown')}</strong></p><p>Location<br><strong>${esc(locationPath(b)||'Not set')}</strong></p></div><p style="white-space:pre-wrap">${esc(b.notes)}</p><button id="edit">Edit details</button><div class="linkbox"><label>QR link for this batch<input id="batch-link" readonly value="${esc(link(b.id))}"></label><button id="copy">Copy QR link</button><small>Paste this link into your label app’s QR tool. Print the same code on every unit in this batch.</small></div></div>`;
  $('#back').onclick=()=>navigate(null);
  const amount = $('#amount');
  const take = $('#take');
  const put = $('#put');
+ const less = $('#less');
+ const more = $('#more');
  function updateAdjustmentButtons() {
    const quantity = amount.valueAsNumber;
    const valid = amount.validity.valid;
@@ -64,7 +72,19 @@ function route(){if(!loaded)return;const id=batchId();if(!id){inventory();return
    put.textContent = valid ? `Add ${quantity}` : 'Add';
    take.disabled = !valid || quantity > b.quantity;
    put.disabled = !valid;
+   less.disabled = quantity <= Number(amount.min);
+   more.disabled = quantity >= Number(amount.max);
  }
+ less.onclick = () => {
+   if (busy) return;
+   amount.stepDown();
+   updateAdjustmentButtons();
+ };
+ more.onclick = () => {
+   if (busy) return;
+   amount.stepUp();
+   updateAdjustmentButtons();
+ };
  amount.addEventListener('input', updateAdjustmentButtons);
  updateAdjustmentButtons();
  $('#adjust').onsubmit = async e => {
