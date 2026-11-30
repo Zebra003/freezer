@@ -4,6 +4,18 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#112b32"><title>Freezer · Your kitchen inventory</title>
 <link rel="stylesheet" href="style.css">
+<style>
+.filters.inventory-filters { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.inventory-filters > label:first-child { grid-column: auto; }
+.more-filters { grid-column: 1 / -1; }
+.more-filters summary { cursor: pointer; color: var(--green); font-weight: 700; width: fit-content; }
+.more-filter-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
+.more-filter-fields > label:first-child { grid-column: auto; }
+.more-filter-fields > .check { grid-column: 1 / -1; }
+@media (max-width: 560px) {
+  .filters.inventory-filters, .more-filter-fields { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
 </head>
 <body>
 <header><a class="brand" href="./">❄ Freezer<span>A little order in the cold.</span></a><button id="signout" hidden>Sign out</button></header>
@@ -11,7 +23,19 @@
 <div id="message" role="status" aria-live="polite"></div>
 <section id="login" hidden class="panel narrow"><p class="eyebrow">YOUR HOUSEHOLD</p><h1>What’s in the freezer?</h1><p>Sign in to see your inventory. We’ll email you a sign-in link.</p><form id="login-form"><label>Email<input id="email" type="email" autocomplete="email" required></label><button class="primary">Send sign-in link</button></form></section>
 <section id="inventory" hidden><div class="heading"><div><p class="eyebrow">READY WHEN YOU ARE</p><h1>Your inventory</h1><p id="summary"></p></div><button id="add" class="primary">Add food</button></div>
-<div class="filters"><label>Find food<input id="search" type="search" placeholder="Stock, chowder, pork cheeks…"></label><label>Freezer<select id="filter-freezer"><option value="">All freezers</option></select></label><label>Drawer / shelf<select id="filter-compartment"><option value="">All drawers / shelves</option></select></label><label>Bag / box<select id="filter-container"><option value="">All bags / boxes</option></select></label><label>Sort<select id="sort"><option value="oldest">Oldest first</option><option value="name">Food name</option><option value="recent">Recently changed</option></select></label><label class="check"><input id="empty" type="checkbox">Include empty batches</label></div>
+<div class="filters inventory-filters">
+<label>Find food<input id="search" type="search" placeholder="Stock, chowder, pork cheeks…"></label>
+<label>Sort<select id="sort"><option value="oldest">Oldest first</option><option value="name">Food name</option><option value="recent">Recently changed</option></select></label>
+<details class="more-filters">
+<summary>More filters</summary>
+<div class="more-filter-fields">
+<label>Freezer<select id="filter-freezer"><option value="">All freezers</option></select></label>
+<label>Drawer / shelf<select id="filter-compartment"><option value="">All drawers / shelves</option></select></label>
+<label>Bag / box<select id="filter-container"><option value="">All bags / boxes</option></select></label>
+<label class="check"><input id="empty" type="checkbox">Include empty batches</label>
+</div>
+</details>
+</div>
 <div class="toolbar"><button id="refresh">Refresh</button><button id="export">Export inventory</button></div><div id="items" class="cards"></div></section>
 <section id="detail" hidden></section>
 <section id="editor" hidden class="panel"><button class="back" id="cancel">Cancel</button><p class="eyebrow" id="form-kicker">NEW BATCH</p><h1 id="form-title">Add food</h1><form id="batch-form" class="form-grid">
