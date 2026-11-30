@@ -49,8 +49,36 @@ async function refresh(){batches=check(await db.from('batches').select('*').orde
 function inventory(){show('inventory');const search=$('#search').value.toLowerCase(),freezer=$('#filter-freezer').value,compartment=$('#filter-compartment').value,container=$('#filter-container').value;let list=batches.filter(b=>($('#empty').checked||b.quantity>0)&&(!freezer||(freezer==='__unassigned'?!b.freezer_name:b.freezer_name===freezer))&&(!compartment||b.compartment===compartment)&&(!container||b.container===container)&&[b.name,b.id,b.notes,b.portion,locationPath(b)].join(' ').toLowerCase().includes(search));const sort=$('#sort').value;list.sort((a,b)=>sort==='name'?a.name.localeCompare(b.name):sort==='recent'?b.updated_at.localeCompare(a.updated_at):compareOldest(a,b));$('#summary').textContent=`${list.length} batches shown · counts stay separate for each batch`;
  $('#items').innerHTML=list.length?list.map(b=>`<a class="card" href="${esc(link(b.id))}" aria-label="Open batch: ${esc(b.name)}"><h2>${esc(b.name)}</h2><div class="count">${b.quantity} ${esc(b.unit)}</div><p class="eyebrow">${esc(locationPath(b)||'LOCATION NOT SET')}</p><p>${esc(b.portion||'')}</p><p>${b.frozen_on?'Frozen '+esc(b.frozen_on):'Date unknown'}</p></a>`).join(''):'<div class="panel"><h2>No batches here yet</h2><p>Add food or change your filters.</p></div>';
 }
-function route(){if(!loaded)return;const id=batchId();if(!id){inventory();return;}if(!valid(id)){show('detail');$('#detail').innerHTML='<div class="panel"><h1>Invalid batch code</h1><p>Use lowercase letters, numbers and hyphens, up to 120 characters.</p><a class="button" href="./">Inventory</a></div>';return;}const b=batches.find(b=>b.id===id)||batches.find(b=>b.legacy_id===id);if(!b){editor(null,id);return;}if(b.id!==id)history.replaceState({},'',link(b.id));show('detail');$('#detail').innerHTML=`<div class="panel"><button class="back" id="back">Inventory</button><p class="eyebrow">${esc(locationPath(b)||'YOUR FREEZER')}</p><h1>${esc(b.name)}</h1><p>${esc(b.portion)}</p><div class="big-count">${b.quantity} <span style="font-size:1.4rem;letter-spacing:0">${esc(b.unit)} remaining</span></div><div class="actions"><button class="primary" id="take" ${b.quantity===0?'disabled':''}>Take out 1</button><button id="put">Add 1</button></div><form id="adjust" class="actions"><label>Another quantity<input id="amount" type="number" min="1" max="1000000" step="1" value="1" required></label><button name="direction" value="-1">Take out</button><button name="direction" value="1">Add</button></form><div class="metadata"><p>Added to inventory<br><strong>${b.created_at?esc(new Date(b.created_at).toLocaleDateString()):'Not recorded'}</strong></p><p>Frozen<br><strong>${esc(b.frozen_on||'Unknown')}</strong></p><p>Location<br><strong>${esc(locationPath(b)||'Not set')}</strong></p></div><p style="white-space:pre-wrap">${esc(b.notes)}</p><button id="edit">Edit details</button><div class="linkbox"><label>QR link for this batch<input id="batch-link" readonly value="${esc(link(b.id))}"></label><button id="copy">Copy QR link</button><small>Paste this link into your label app’s QR tool. Print the same code on every unit in this batch.</small></div></div>`;
- $('#back').onclick=()=>navigate(null);$('#take').onclick=()=>adjust(b.id,-1);$('#put').onclick=()=>adjust(b.id,1);$('#adjust').onsubmit=e=>{e.preventDefault();adjust(b.id,Number($('#amount').value)*Number(e.submitter.value));};$('#edit').onclick=()=>editor(b);$('#copy').onclick=()=>action(async()=>{try{await navigator.clipboard.writeText(link(b.id));message('Batch link copied.');}catch{ $('#batch-link').focus();$('#batch-link').select();message('Select and copy the link above.');}});
+function route(){if(!loaded)return;const id=batchId();if(!id){inventory();return;}if(!valid(id)){show('detail');$('#detail').innerHTML='<div class="panel"><h1>Invalid batch code</h1><p>Use lowercase letters, numbers and hyphens, up to 120 characters.</p><a class="button" href="./">Inventory</a></div>';return;}const b=batches.find(b=>b.id===id)||batches.find(b=>b.legacy_id===id);if(!b){editor(null,id);return;}if(b.id!==id)history.replaceState({},'',link(b.id));show('detail');$('#detail').innerHTML=`<div class="panel"><button class="back" id="back">Inventory</button><p class="eyebrow">${esc(locationPath(b)||'YOUR FREEZER')}</p><h1>${esc(b.name)}</h1><p>${esc(b.portion)}</p><div class="big-count">${b.quantity} <span style="font-size:1.4rem;letter-spacing:0">${esc(b.unit)} remaining</span></div><form id="adjust" style="margin:1rem 0">
+<div class="actions" style="margin-bottom:.75rem"><button class="primary" id="take" style="flex:1" value="-1">Take out 1</button><button id="put" style="flex:1" value="1">Add 1</button></div>
+<label style="max-width:10rem">Quantity<input id="amount" type="number" min="1" max="1000000" step="1" value="1" required></label>
+</form><div class="metadata"><p>Added to inventory<br><strong>${b.created_at?esc(new Date(b.created_at).toLocaleDateString()):'Not recorded'}</strong></p><p>Frozen<br><strong>${esc(b.frozen_on||'Unknown')}</strong></p><p>Location<br><strong>${esc(locationPath(b)||'Not set')}</strong></p></div><p style="white-space:pre-wrap">${esc(b.notes)}</p><button id="edit">Edit details</button><div class="linkbox"><label>QR link for this batch<input id="batch-link" readonly value="${esc(link(b.id))}"></label><button id="copy">Copy QR link</button><small>Paste this link into your label app’s QR tool. Print the same code on every unit in this batch.</small></div></div>`;
+ $('#back').onclick=()=>navigate(null);
+ const amount = $('#amount');
+ const take = $('#take');
+ const put = $('#put');
+ function updateAdjustmentButtons() {
+   const quantity = amount.valueAsNumber;
+   const valid = amount.validity.valid;
+   take.textContent = valid ? `Take out ${quantity}` : 'Take out';
+   put.textContent = valid ? `Add ${quantity}` : 'Add';
+   take.disabled = !valid || quantity > b.quantity;
+   put.disabled = !valid;
+ }
+ amount.addEventListener('input', updateAdjustmentButtons);
+ updateAdjustmentButtons();
+ $('#adjust').onsubmit = async e => {
+   e.preventDefault();
+   const button = e.submitter;
+   if (busy || !button || button.disabled || !amount.validity.valid) return;
+   amount.readOnly = true;
+   try {
+     await adjust(b.id, amount.valueAsNumber * Number(button.value));
+   } finally {
+     amount.readOnly = false;
+   }
+ };
+ $('#edit').onclick=()=>editor(b);$('#copy').onclick=()=>action(async()=>{try{await navigator.clipboard.writeText(link(b.id));message('Batch link copied.');}catch{ $('#batch-link').focus();$('#batch-link').select();message('Select and copy the link above.');}});
 }
 function editor(b,id=''){editing=b;show('editor');const f=$('#batch-form');f.reset();const match=id.match(/^(\d{4})(\d{2})(\d{2})-(.+)$/);let inferred=id?'':today();if(match){const d=`${match[1]}-${match[2]}-${match[3]}`;if(!Number.isNaN(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d)inferred=d;}
  for(const [key,val] of Object.entries(b||{id,name:match?match[4].replace(/-/g,' '):id.startsWith('existing-')?id.slice(9).replace(/-/g,' '):'',frozen_on:inferred,quantity:1,unit:'bags',portion:'',location:'',notes:''})){if(f.elements.namedItem(key)){const field=f.elements.namedItem(key);if(field.tagName==='SELECT'&&val)field.add(new Option(val,val));field.value=val??'';}}
