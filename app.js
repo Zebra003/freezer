@@ -103,7 +103,7 @@ function route(){if(!loaded)return;const id=batchId();if(!id){inventory();return
 function editor(b,id=''){
  editing=b;show('editor');const f=$('#batch-form');f.reset();
  const nameFromId=id.replace(/^(?:\d{8}-|existing-)/,'').replace(/-/g,' ');
- const name=nameFromId.charAt(0).toUpperCase()+nameFromId.slice(1);
+ const name=nameFromId.replace(/\b[a-z]/g,letter=>letter.toUpperCase());
  for(const [key,val] of Object.entries(b||{id,name,frozen_on:today(),quantity:1,unit:'bags',portion:'',location:'',notes:''})){if(f.elements.namedItem(key)){const field=f.elements.namedItem(key);if(field.tagName==='SELECT'&&val)field.add(new Option(val,val));field.value=val??'';}}
  manualCode=false;$('#unknown-date').checked=!f.elements.frozen_on.value;f.elements.frozen_on.disabled=$('#unknown-date').checked;f.elements.id.readOnly=!!b||!!id;formLocations();$('#legacy-location').hidden=!(b&&!b.freezer_name&&b.location);$('#legacy-location').textContent=b&&!b.freezer_name&&b.location?'Previous location: '+b.location+'. Choose its freezer and drawer below.':'';f.elements.quantity.disabled=!!b;$('#quantity-label').hidden=!!b;$('#form-kicker').textContent=b?'BATCH DETAILS':id?'NEW CODE · ADD FOOD':'NEW BATCH';$('#form-title').textContent=b?'Edit food':id?'This batch isn’t saved yet':'Add food';
 }
