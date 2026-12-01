@@ -100,8 +100,11 @@ function route(){if(!loaded)return;const id=batchId();if(!id){inventory();return
  };
  $('#edit').onclick=()=>editor(b);$('#copy').onclick=()=>action(async()=>{try{await navigator.clipboard.writeText(link(b.id));message('Batch link copied.');}catch{ $('#batch-link').focus();$('#batch-link').select();message('Select and copy the link above.');}});
 }
-function editor(b,id=''){editing=b;show('editor');const f=$('#batch-form');f.reset();const match=id.match(/^(\d{4})(\d{2})(\d{2})-(.+)$/);let inferred=id?'':today();if(match){const d=`${match[1]}-${match[2]}-${match[3]}`;if(!Number.isNaN(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d)inferred=d;}
- for(const [key,val] of Object.entries(b||{id,name:match?match[4].replace(/-/g,' '):id.startsWith('existing-')?id.slice(9).replace(/-/g,' '):'',frozen_on:inferred,quantity:1,unit:'bags',portion:'',location:'',notes:''})){if(f.elements.namedItem(key)){const field=f.elements.namedItem(key);if(field.tagName==='SELECT'&&val)field.add(new Option(val,val));field.value=val??'';}}
+function editor(b,id=''){
+ editing=b;show('editor');const f=$('#batch-form');f.reset();
+ const nameFromId=id.replace(/^(?:\d{8}-|existing-)/,'').replace(/-/g,' ');
+ const name=nameFromId.charAt(0).toUpperCase()+nameFromId.slice(1);
+ for(const [key,val] of Object.entries(b||{id,name,frozen_on:today(),quantity:1,unit:'bags',portion:'',location:'',notes:''})){if(f.elements.namedItem(key)){const field=f.elements.namedItem(key);if(field.tagName==='SELECT'&&val)field.add(new Option(val,val));field.value=val??'';}}
  manualCode=false;$('#unknown-date').checked=!f.elements.frozen_on.value;f.elements.frozen_on.disabled=$('#unknown-date').checked;f.elements.id.readOnly=!!b||!!id;formLocations();$('#legacy-location').hidden=!(b&&!b.freezer_name&&b.location);$('#legacy-location').textContent=b&&!b.freezer_name&&b.location?'Previous location: '+b.location+'. Choose its freezer and drawer below.':'';f.elements.quantity.disabled=!!b;$('#quantity-label').hidden=!!b;$('#form-kicker').textContent=b?'BATCH DETAILS':id?'NEW CODE · ADD FOOD':'NEW BATCH';$('#form-title').textContent=b?'Edit food':id?'This batch isn’t saved yet':'Add food';
 }
 $('#batch-form').elements.name.addEventListener('input',updateCode);
