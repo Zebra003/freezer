@@ -116,7 +116,37 @@ async function adjust(id,delta){if(!Number.isSafeInteger(delta)||delta===0)retur
 function addUndo(id){const button=document.createElement('button');button.textContent='Undo';button.onclick=()=>action(async()=>{check(await db.rpc('undo_stock',{p_request:id}));localStorage.removeItem('freezer-last-change');await refresh();route();message('Quantity change undone.');});$('#message').append(button);}
 $('#cancel').onclick=()=>{if(editing)navigate(editing.id);else navigate(null);};$('#add').onclick=()=>editor(null);$('#refresh').onclick=()=>action(async()=>{await refresh();route();message('Inventory refreshed.');});for(const id of ['search','sort','empty'])$('#'+id).addEventListener(id==='search'?'input':'change',inventory);
 $('#export').onclick=()=>{const blob=new Blob([JSON.stringify({exported_at:new Date().toISOString(),batches},null,2)],{type:'application/json'});const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=`freezer-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
-$('#login-form').onsubmit=e=>{e.preventDefault();action(async()=>{check(await db.auth.signInWithOtp({email:$('#email').value.trim(),options:{emailRedirectTo:location.origin+location.pathname}}));message('Check your email. Open the sign-in link in this browser, then scan your batch again if needed.');});};
+let codeEmail;
+$('#login-form').onsubmit = event => {
+  event.preventDefault();
+  action(async () => {
+    const email = $('#email').value.trim();
+    check(await db.auth.signInWithOtp({
+      email,
+      options: { emailRedirectTo: location.origin + location.pathname }
+    }));
+    codeEmail = email;
+    $('#code-email').textContent = email;
+    $('#email-code').value = '';
+    $('#code-form').hidden = false;
+    message('Check your email for sign-in instructions.');
+    $('#email-code').focus();
+  });
+};
+$('#code-form').onsubmit = event => {
+  event.preventDefault();
+  action(async () => {
+    check(await db.auth.verifyOtp({
+      email: codeEmail,
+      token: $('#email-code').value.trim(),
+      type: 'email'
+    }));
+    $('#code-form').reset();
+    $('#code-form').hidden = true;
+    codeEmail = undefined;
+    message('Signed in.');
+  });
+};
 $('#signout').onclick=()=>action(async()=>{check(await db.auth.signOut());message('Signed out.');});
 async function sessionChanged(session){const token=++generation;loaded=false;batches=[];$('#items').replaceChildren();$('#detail').replaceChildren();$('#signout').hidden=!session;if(!session){show('login');return;}show('detail');$('#detail').textContent='Loading your inventory…';try{const allowed=check(await db.rpc('freezer_access'));if(token!==generation)return;if(!allowed)throw new Error('This email is not on the household list yet. Add it to freezer_members in Supabase.');await refresh();if(token!==generation)return;route();const last=localStorage.getItem('freezer-last-change');if(last){message('Your last quantity change can be undone.');addUndo(last);}}catch(e){if(token!==generation)return;loaded=false;show('detail');$('#detail').textContent='Inventory could not be loaded.';message(e.message,true);}}
 // Keep database requests outside the auth callback to avoid client-lock deadlocks.
