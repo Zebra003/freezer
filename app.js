@@ -8,8 +8,17 @@ const valid = id => /^[a-z0-9][a-z0-9-]{0,119}$/.test(id);
 let batches=[], editing=null, loaded=false, busy=false, generation=0;
 let manualCode=false;
 function compareOldest(a,b){return (a.frozen_on||'').localeCompare(b.frozen_on||'') || a.id.localeCompare(b.id);}
-function suggestedCode(date,name,items){const base=(date?date.replaceAll('-','')+'-':'')+slug(name);let id=base,n=1;while(items.some(b=>b.id===id)){id=base+'-'+(++n);}return id;}
-function updateCode(){const f=$('#batch-form');if(!f.elements.id.readOnly&&!manualCode)f.elements.id.value=suggestedCode(f.elements.frozen_on.value,f.elements.name.value,batches);}
+function suggestedCode(name, items) {
+ const base = slug(name);
+ if (!base) return '';
+ let id = base;
+ let suffix = 2;
+ while (items.some(batch => batch.id === id)) {
+  id = base + '-' + suffix++;
+ }
+ return id;
+}
+function updateCode(){const f=$('#batch-form');if(!f.elements.id.readOnly&&!manualCode)f.elements.id.value=suggestedCode(f.elements.name.value,batches);}
 function show(section){for(const id of ['login','inventory','detail','editor']) $('#'+id).hidden=id!==section;}
 function message(text,error=false){$('#message').className='notice'+(error?' error':'');$('#message').textContent=text;}
 function check(r){if(r.error) throw r.error;return r.data;}
@@ -108,9 +117,9 @@ function editor(b,id=''){
  manualCode=false;$('#unknown-date').checked=!f.elements.frozen_on.value;f.elements.frozen_on.disabled=$('#unknown-date').checked;f.elements.id.readOnly=!!b||!!id;formLocations();$('#legacy-location').hidden=!(b&&!b.freezer_name&&b.location);$('#legacy-location').textContent=b&&!b.freezer_name&&b.location?'Previous location: '+b.location+'. Choose its freezer and drawer below.':'';f.elements.quantity.disabled=!!b;$('#quantity-label').hidden=!!b;$('#form-kicker').textContent=b?'BATCH DETAILS':id?'NEW CODE · ADD FOOD':'NEW BATCH';$('#form-title').textContent=b?'Edit food':id?'This batch isn’t saved yet':'Add food';
 }
 $('#batch-form').elements.name.addEventListener('input',updateCode);
-$('#batch-form').elements.frozen_on.addEventListener('input',()=>{$('#unknown-date').checked=!$('#batch-form').elements.frozen_on.value;updateCode();});
+$('#batch-form').elements.frozen_on.addEventListener('input',()=>{$('#unknown-date').checked=!$('#batch-form').elements.frozen_on.value;});
 $('#batch-form').elements.id.addEventListener('input',()=>{manualCode=true;});
-$('#unknown-date').addEventListener('change',()=>{const f=$('#batch-form');f.elements.frozen_on.disabled=$('#unknown-date').checked;f.elements.frozen_on.value=$('#unknown-date').checked?'':today();updateCode();});
+$('#unknown-date').addEventListener('change',()=>{const f=$('#batch-form');f.elements.frozen_on.disabled=$('#unknown-date').checked;f.elements.frozen_on.value=$('#unknown-date').checked?'':today();});
 $('#batch-form').onsubmit=e=>{e.preventDefault();action(async()=>{const f=$('#batch-form');const values=Object.fromEntries(new FormData(f));const id=values.id;if(!valid(id))throw new Error('Use lowercase letters, numbers and hyphens for the batch code.');check(await db.rpc('save_batch_v2',{p_id:id,p_name:values.name,p_quantity:editing?editing.quantity:Number(values.quantity),p_unit:values.unit,p_portion:values.portion,p_freezer_name:values.freezer_name,p_compartment:values.compartment||'',p_container:values.container||'',p_frozen_on:values.frozen_on||null,p_notes:values.notes,p_create:!editing}));await refresh();navigate(id);message('Batch saved.');});};
 async function adjust(id,delta){if(!Number.isSafeInteger(delta)||delta===0)return;await action(async()=>{const request=crypto.randomUUID();check(await db.rpc('adjust_stock',{p_id:id,p_delta:delta,p_request:request}));localStorage.setItem('freezer-last-change',request);message(delta<0?`Took out ${-delta}.`:`Added ${delta}.`);addUndo(request);await refresh();route();});}
 function addUndo(id){const button=document.createElement('button');button.textContent='Undo';button.onclick=()=>action(async()=>{check(await db.rpc('undo_stock',{p_request:id}));localStorage.removeItem('freezer-last-change');await refresh();route();message('Quantity change undone.');});$('#message').append(button);}
