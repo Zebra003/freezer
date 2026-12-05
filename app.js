@@ -67,7 +67,7 @@ function route(){if(!loaded)return;const id=batchId();if(!id){inventory();return
 <button type="button" id="more" aria-label="Increase quantity" style="padding:0;min-height:44px;font-size:1.25rem">+</button>
 </div>
 <style>.quantity-stepper input::-webkit-inner-spin-button{appearance:none}</style>
-</form><div class="metadata"><p>Added to inventory<br><strong>${b.created_at?esc(new Date(b.created_at).toLocaleDateString()):'Not recorded'}</strong></p><p>Frozen<br><strong>${esc(b.frozen_on||'Unknown')}</strong></p><p>Location<br><strong>${esc(locationPath(b)||'Not set')}</strong></p></div><p style="white-space:pre-wrap">${esc(b.notes)}</p><button id="edit">Edit details</button><div class="linkbox"><label>QR link for this batch<input id="batch-link" readonly value="${esc(link(b.id))}"></label><button id="copy">Copy QR link</button><small>Paste this link into your label app’s QR tool. Print the same code on every unit in this batch.</small></div></div>`;
+</form><div class="metadata"><p>Frozen<br><strong>${esc(b.frozen_on||'Unknown')}</strong></p><p>Location<br><strong>${esc(locationPath(b)||'Not set')}</strong></p></div><p style="white-space:pre-wrap">${esc(b.notes)}</p><button id="edit">Edit details</button><div class="linkbox"><label>QR link for this batch<input id="batch-link" readonly value="${esc(link(b.id))}"></label><button id="copy">Copy QR link</button><small>Paste this link into your label app’s QR tool. Print the same code on every unit in this batch.</small></div></div>`;
  $('#back').onclick=()=>navigate(null);
  const amount = $('#amount');
  const take = $('#take');
@@ -111,6 +111,16 @@ function route(){if(!loaded)return;const id=batchId();if(!id){inventory();return
 }
 function editor(b,id=''){
  editing=b;show('editor');const f=$('#batch-form');f.reset();
+ $('#inventory-added')?.remove();
+ if(b){
+  const addedDate=document.createElement('p');
+  addedDate.id='inventory-added';
+  addedDate.className='wide muted';
+  const created=b.created_at && new Date(b.created_at);
+  const date=created && Number.isFinite(created.getTime()) ? created.toLocaleDateString('sv-SE') : 'Not recorded';
+  addedDate.textContent='Added to inventory: '+date;
+  $('#unknown-date').closest('label').after(addedDate);
+ }
  const nameFromId=id.replace(/^(?:\d{8}-|existing-)/,'').replace(/-/g,' ');
  const name=nameFromId.replace(/\b[a-z]/g,letter=>letter.toUpperCase());
  for(const [key,val] of Object.entries(b||{id,name,frozen_on:today(),quantity:1,unit:'bags',portion:'',location:'',notes:''})){if(f.elements.namedItem(key)){const field=f.elements.namedItem(key);if(field.tagName==='SELECT'&&val)field.add(new Option(val,val));field.value=val??'';}}
