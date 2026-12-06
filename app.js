@@ -140,6 +140,14 @@ $('#login-form').onsubmit = event => {
   event.preventDefault();
   action(async () => {
     const email = $('#email').value.trim();
+    const password = $('#login-password');
+    if (password && (event.submitter?.value === 'password' || (!event.submitter && password.value))) {
+      if (!password.value) throw new Error('Enter your password, or choose Send sign-in email.');
+      check(await db.auth.signInWithPassword({ email, password: password.value }));
+      password.value = '';
+      message('Signed in.');
+      return;
+    }
     check(await db.auth.signInWithOtp({
       email,
       options: { emailRedirectTo: location.origin + location.pathname }
@@ -166,8 +174,20 @@ $('#code-form').onsubmit = event => {
     message('Signed in.');
   });
 };
+const passwordSettings = $('#password-settings');
+if (passwordSettings) {
+  $('#password-settings-form').onsubmit = event => {
+    event.preventDefault();
+    action(async () => {
+      check(await db.auth.updateUser({ password: $('#new-password').value }));
+      event.target.reset();
+      passwordSettings.open = false;
+      message('Password saved.');
+    });
+  };
+}
 $('#signout').onclick=()=>action(async()=>{check(await db.auth.signOut());message('Signed out.');});
-async function sessionChanged(session){const token=++generation;loaded=false;batches=[];$('#items').replaceChildren();$('#detail').replaceChildren();$('#signout').hidden=!session;if(!session){show('login');return;}show('detail');$('#detail').textContent='Loading your inventory…';try{const allowed=check(await db.rpc('freezer_access'));if(token!==generation)return;if(!allowed)throw new Error('This email is not on the household list yet. Add it to freezer_members in Supabase.');await refresh();if(token!==generation)return;route();const last=localStorage.getItem('freezer-last-change');if(last){message('Your last quantity change can be undone.');addUndo(last);}}catch(e){if(token!==generation)return;loaded=false;show('detail');$('#detail').textContent='Inventory could not be loaded.';message(e.message,true);}}
+async function sessionChanged(session){const token=++generation;loaded=false;batches=[];$('#items').replaceChildren();$('#detail').replaceChildren();$('#signout').hidden=!session;if(passwordSettings){passwordSettings.hidden=true;passwordSettings.open=false;$('#password-settings-form').reset();}if(!session){show('login');return;}show('detail');$('#detail').textContent='Loading your inventory…';try{const allowed=check(await db.rpc('freezer_access'));if(token!==generation)return;if(!allowed)throw new Error('This email is not on the household list yet. Add it to freezer_members in Supabase.');await refresh();if(token!==generation)return;if(passwordSettings)passwordSettings.hidden=false;route();const last=localStorage.getItem('freezer-last-change');if(last){message('Your last quantity change can be undone.');addUndo(last);}}catch(e){if(token!==generation)return;loaded=false;show('detail');$('#detail').textContent='Inventory could not be loaded.';message(e.message,true);}}
 // Keep database requests outside the auth callback to avoid client-lock deadlocks.
 db.auth.onAuthStateChange((event,session)=>{if(['INITIAL_SESSION','SIGNED_IN','SIGNED_OUT'].includes(event))setTimeout(()=>sessionChanged(session),0);});
 window.onpopstate=route;
