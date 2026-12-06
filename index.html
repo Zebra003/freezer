@@ -21,7 +21,16 @@
 <header><a class="brand" href="./">❄ Freezer<span>A little order in the cold.</span></a><button id="signout" hidden>Sign out</button></header>
 <main>
 <div id="message" role="status" aria-live="polite"></div>
-<section id="login" hidden class="panel narrow"><p class="eyebrow">YOUR HOUSEHOLD</p><h1>What’s in the freezer?</h1><p>Sign in to see your inventory.</p><form id="login-form"><label>Email<input id="email" type="email" autocomplete="email" required></label><button class="primary">Send sign-in email</button></form>
+<details id="password-settings" class="panel narrow" hidden>
+<summary>Set or change password</summary>
+<form id="password-settings-form">
+<label>New password<input id="new-password" type="password" autocomplete="new-password" minlength="12" required></label>
+<button class="primary">Save password</button>
+</form>
+</details>
+<section id="login" hidden class="panel narrow"><p class="eyebrow">YOUR HOUSEHOLD</p><h1>What’s in the freezer?</h1><p>Sign in to see your inventory.</p><form id="login-form"><label>Email<input id="email" type="email" autocomplete="email" required></label><label>Password<input id="login-password" type="password" autocomplete="current-password"></label>
+<button class="primary" type="submit" value="password">Sign in with password</button>
+<button type="submit" value="email">Send sign-in email</button></form>
 <form id="code-form" hidden>
   <p>Enter the code sent to <strong id="code-email"></strong>. If you only received a link, you can still use it to sign in through your browser.</p>
   <label>Sign-in code<input id="email-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]+" required></label>
@@ -52,5 +61,5 @@
 <label class="wide">Notes<textarea name="notes" rows="3"></textarea></label><button class="primary wide">Save batch</button></form></section>
 
 </main><footer>Made for the food you’ll be glad you saved.</footer>
-<script type="module" src="app.js?v=6"></script>
+<script type="module" src="app.js?v=7"></script>
 </body></html>
